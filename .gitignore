@@ -1,0 +1,11 @@
+# 顧客の個別案件データ（ヒアリングシート・見積もり結果等）の誤コミット防止
+cases/*
+!cases/_template/
+!cases/_template/**
+
+# Python / OS artifacts
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
+*.tmp
