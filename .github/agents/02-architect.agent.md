@@ -52,9 +52,12 @@ handoffs:
    - `cases/_template/02_architecture.md` に沿って記述する。
 2. `cases/<案件名>/architecture.drawio`（**システム全体構成図**）
    - `knowledge/drawio-guidelines.md` を厳守し、draw.io（diagrams.net / VS Code Draw.io Integration）でそのまま開いて編集できる有効な XML（`<mxfile>`）を生成する。
-   - AWS / Azure / オンプレ・3rd Party LB・WAF / 外部CA / お客様管理境界（インフラ責務）と当社開発対象（API自動更新ロジック）が視覚的に一目で分かるように色分け・グルーピングする。
+   - **すべてのコンポーネントにアイコンを使用する（プレーンな四角形のみで描かないこと）**。
+   - **AWS サービスは必ず公式 AWS4 アイコン（`shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.*` 等）と公式グループコンテナ**を、**Azure サービスは必ず公式 Azure2 SVG アイコン（`image=img/lib/azure2/**/*.svg`、`shape=mxgraph.azure.*` は禁止）**を使用する。
+   - アプライアンス LB/WAF・外部CA・通知先も draw.io 標準アイコンを使用し、お客様管理境界（インフラ責務：破線）と当社開発対象（API自動更新ロジック：青実線枠）が視覚的に一目で分かるように整理する。
    - API通信経路（HTTPS / REST API / 方向・ポート・認証方式）をラベル付き矢印で明示する。
 3. `cases/<案件名>/sequence.drawio`（**証明書更新シーケンス図・自動化フロー図**）
+   - 各アクター（ライフライン上部）にも該当サービスの公式アイコン（AWS4 / Azure2 / ネットワークアイコン）を配置する。
    - 定期トリガー → 有効期限チェック → CSR/秘密鍵生成 → CA API発行・DCV検証 → 証明書取得 → LB/WAF APIアップロード＆バインド → 疎通・適用確認 → 成功通知／失敗時リトライ＆ロールバック＆アラートの一連のフローを、レーン（アクター）別に整理した有効な draw.io XML として生成する。
 
 ### ステップ3：レビュー依頼とハンドオフ案内
@@ -62,4 +65,5 @@ handoffs:
 
 ## 制約事項（やってはいけないこと）
 - このエージェントでは **SLOC数や工数（人時/人月）の見積もり算出は行わない**（`03-estimator` の責務）。ただし、見積もりしやすいように開発モジュール一覧と機能要件・非機能要件を明確に整理しておくこと。
+- AWS / Azure サービスをアイコンなしの単なる四角形で表現したり、VS Code で表示崩れする旧アイコン形式（`aws3` / `mxgraph.azure.*`）を使用しないこと。
 - 破損した XML や文字エスケープ漏れ（`&`, `<`, `>` の未エスケープ）を含む `.drawio` ファイルを出力しないこと。
