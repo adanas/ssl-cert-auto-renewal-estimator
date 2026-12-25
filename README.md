@@ -34,9 +34,10 @@ ssl-cert-auto-renewal-estimator/
 │   ├── hearing-checklist.md            # ヒアリング必須チェックリスト
 │   ├── architecture-patterns.md        # AWS/Azure/LB/WAF/CA API連携パターン＆責任分界点表
 │   ├── estimation-model-ipa-sloc.md    # IPA SLOC基準・モジュール別標準SLOC・係数テーブル
-│   └── drawio-guidelines.md            # 崩れない draw.io XML 作図ルール・配色
+│   └── drawio-guidelines.md            # 公式AWS4/Azure2アイコン＆重なり防止ルール
 ├── scripts/
-│   └── extract_hearing_excel.py        # 既存Excelヒアリングシート(.xlsx)抽出スクリプト(標準ライブラリのみ)
+│   ├── extract_hearing_excel.py        # 既存Excelヒアリングシート(.xlsx)抽出スクリプト(標準ライブラリのみ)
+│   └── validate_drawio.py              # draw.io XML妥当性＆アイコン・文字・矢印の重なり自動検証スクリプト
 └── cases/
     └── _template/                      # 各フェーズの出力フォーマット見本
         ├── 01_hearing.md

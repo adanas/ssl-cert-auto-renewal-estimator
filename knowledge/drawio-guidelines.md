@@ -1,6 +1,6 @@
-# draw.io（.drawio）作図ガイドライン（公式アイコン必須）
+# draw.io（.drawio）作図ガイドライン（公式アイコン必須・重なり防止ルール）
 
-`02-architect` エージェントが生成する `architecture.drawio` および `sequence.drawio` が、draw.io（diagrams.net / VS Code Draw.io Integration 拡張）でエラーなく開き、**公式アイコンを用いた見やすい構成図・シーケンス図**になるための厳守ルールです。
+`02-architect` エージェントが生成する `architecture.drawio` および `sequence.drawio` が、draw.io（diagrams.net / VS Code Draw.io Integration 拡張）でエラーなく開き、**公式アイコンを用いた見やすく、文字・画像・矢印が一切重ならない構成図・シーケンス図**になるための厳守ルールです。
 
 ---
 
@@ -18,7 +18,60 @@
 
 ---
 
-## 2. AWS 公式アイコンカタログ（AWS4 / `mxgraph.aws4.*`）
+## 2. 重なり防止（アンチオーバーラップ）厳守ルール【最重要】
+
+文字・アイコン・矢印の重なりを防ぐため、以下の数値基準を **必ず守って座標設計を行う** こと。キャンバスが足りない場合は要素を詰め込まず、`pageWidth` / `pageHeight` を拡張する。
+
+### 2-1. アイコン＋下ラベルの占有領域（ヒットボックス）ルール
+- アイコン本体のサイズは `64×64`（Azure2 は `64×64` または `65×52`）だが、下部に表示される日本語ラベルは **幅 `160px` × 高さ `45px`** 程度を占有する。
+- したがって、**1アイコンの占有領域を `幅 180px × 高さ 120px` として計算する**：
+  - **横方向（X）の最小ピッチ**：隣り合うアイコンの中心間隔（または左端同士の差）は **`200px` 以上**（最低でも `180px` 以上）。
+  - **縦方向（Y）の最小ピッチ**：上下に並ぶアイコンの上端同士の差は **`150px` 以上**（アイコン `64px` ＋ 下ラベル `45px` ＋ 余白 `41px`）。
+- アイコンのラベルは **最大2行・1行あたり全角12文字以内**（`&#xa;` で改行）に収め、横に長くはみ出させない。
+
+### 2-2. コンテナ（枠）の内側余白・コンテナ間余白ルール
+- コンテナの上部にはタイトル文字列が表示されるため、子要素がタイトルや枠線に重ならないよう以下の余白を厳守する：
+  - **上パディング（Top）**：`55px` 以上（子要素の相対 `y >= 55`）
+  - **左右パディング（Left / Right）**：各 `45px` 以上（子要素の相対 `x >= 45`、かつ `x + width + 45 <= container_width`）
+  - **下パディング（Bottom）**：`65px` 以上（最下段アイコンの下ラベルが枠線をはみ出さないよう、`y + height + 65 <= container_height`）
+- **隣り合うコンテナ同士の間隔（配線レーン）**：最低 **`80px` 以上** 空け、ここを矢印の通過通路（コリドー）として使う。
+- **凡例（Legend）**：他コンテナ・ノードと絶対に重ならない専用領域（最下部または右下、`y` を全コンテナ下端 `+ 60px` 以降）に配置する。
+
+### 2-3. 矢印（エッジ）とラベルの重なり防止ルール
+1. **直交ルーティング必須**：
+   - すべての矢印に `edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;` を指定し、アイコンや枠を斜めに横切らせない。
+2. **接続ポート（`exitX/exitY`, `entryX/entryY`）の分散**：
+   - すべての矢印に `exitX`, `exitY`, `entryX`, `entryY` を明示指定する。
+   - **同一ノードの同じ辺から2本以上の矢印が出る／入る場合**は、座標を必ず **`0.25` 以上** ずらす（例：2本なら `0.25` と `0.75`、3本なら `0.2`, `0.5`, `0.8`）。同じポートに2本重ねてはならない。
+3. **ウェイポイント（`<Array as="points">`）による迂回**：
+   - 別コンテナをまたぐ長い矢印や、他アイコンの近くを通る矢印は、必ず `<mxPoint>` を指定して **コンテナ間の配線レーン（余白 `80px` 帯）または図の上端・下端外側** を通す。アイコンや他ラベルの上を矢印が横切ってはならない。
+4. **矢印ラベルの白背景＆位置ずらし**：
+   - ラベル付き矢印には必ず `labelBackgroundColor=#FFFFFF;labelBorderColor=none;spacing=2;` を付与し、線と文字が重なっても視認性を保つ。
+   - 矢印ラベルは短く簡潔に（番号＋短い単語、最大2行。例：`① 発行API&#xa;(HTTPS)`）。
+   - 並走する矢印や近接する矢印同士は、`<mxGeometry x="..." y="..." relative="1" as="geometry"><mxPoint as="offset"/></mxGeometry>` でラベルの配置位置（`x` を `-0.4` 〜 `0.4`、`y` を `-14` や `+14`）を意図的にずらし、文字同士の衝突を防ぐ。
+
+### 2-4. `sequence.drawio`（シーケンス図）専用の重なり防止ルール
+- **キャンバスサイズ**：アクター数に応じて動的に拡張する（目安：`pageWidth = アクター数 × 240 + 160`、`pageHeight = ステップ数 × 85 + 280`）。
+- **アクター（ライフライン）間隔**：横方向ピッチは **`240px` 以上**（最低 `220px`）。
+- **ヘッダとライフラインの分離**：
+  - アクターアイコン：`y=20`, `width="60" height="60"`
+  - アクターラベル：アイコン直下（`y=84` 〜 `y=128` 付近）
+  - 縦の破線ライフライン：必ず **`y=145` 以降** から開始し、アクターラベルと重ならないようにする。
+- **メッセージ矢印の縦ピッチ**：
+  - 1ステップあたり **`80px` 以上**（2行ラベルや `alt` 枠境界をまたぐ箇所は **`100px` 以上**）。
+  - 矢印ラベルは `verticalAlign=bottom;labelBackgroundColor=#FFFFFF;` とし、オフセット `y="-8"` で **矢印線の少し上** に配置して線と文字が被らないようにする。
+- **異常系・`alt` フレーム**：
+  - フレームの上端は直前の矢印から `30px` 以上下、最初の内部矢印はフレーム上端から `45px` 以上下に配置し、フレーム見出し（`[異常系：ロールバック＆通知]` 等）と矢印が被らないようにする。
+
+### 2-5. 生成後の自動検証（必須）
+`.drawio` ファイル生成後、必ず検証スクリプトを実行して **エラー・重なり警告が 0 件** になるまで座標を修正する：
+```bash
+python3 scripts/validate_drawio.py "cases/<案件名>/architecture.drawio" "cases/<案件名>/sequence.drawio"
+```
+
+---
+
+## 3. AWS 公式アイコンカタログ（AWS4 / `mxgraph.aws4.*`）
 
 ### 基本スタイル（リソースアイコン：`width="64" height="64"` 統一）
 ```text
@@ -53,7 +106,7 @@ outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=<カテゴリ色
 
 ---
 
-## 3. Azure 公式アイコンカタログ（Azure2 / `img/lib/azure2/**/*.svg`）
+## 4. Azure 公式アイコンカタログ（Azure2 / `img/lib/azure2/**/*.svg`）
 
 ### 基本スタイル（Azure2 SVGアイコン：`width="64" height="64"` または `width="65" height="52"`、`aspect=fixed` 必須）
 ```text
@@ -85,7 +138,7 @@ aspect=fixed;html=1;points=[];align=center;image;fontSize=12;verticalLabelPositi
 
 ---
 
-## 4. その他コンポーネント用アイコン（アプライアンスLB/WAF・外部CA・通知先）
+## 5. その他コンポーネント用アイコン（アプライアンスLB/WAF・外部CA・通知先）
 
 AWS / Azure 以外のコンポーネントも必ずアイコンを使用する（`width="60" height="60"` 程度、すべて `verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;` を付与）：
 
@@ -100,30 +153,23 @@ AWS / Azure 以外のコンポーネントも必ずアイコンを使用する�
 
 ---
 
-## 5. 責任分界点の視覚表現とレイアウト規約
+## 6. 責任分界点の視覚表現とレイアウト規約
 
-### 責任分界点の明示（必須）
 - **当社開発対象（見積もり対象）**：青系実線コンテナ（`strokeColor=#1A73E8;strokeWidth=2;fillColor=#E8F0FE;`）で囲み、ラベルに `【当社開発対象】自動更新アプリ（API方式）` と明記する。
 - **お客様責務境界（インフラ構築・見積もり対象外）**：灰色破線コンテナ（`strokeColor=#666666;strokeWidth=2;dashed=1;dashPattern=8 4;fillColor=none;`）で囲み、ラベルに `【お客様責務】インフラ基盤・NW・権限（見積もり対象外）` と明記する。
-- **凡例（Legend）** を必ず右下または左下に配置する。
+- **凡例（Legend）** を必ず最下部または右下の独立領域に配置する。
 
-### `architecture.drawio`（システム全体構成図）レイアウト
-- キャンバス目安：`pageWidth="1400" pageHeight="900"`（横長）
+### `architecture.drawio` 基本レイアウト
+- キャンバス目安：`pageWidth="1600" pageHeight="1000"`（余白優先で広めに確保）
 - 左→右フロー：
   1. **左側**：実行基盤（お客様責務の破線枠内に、AWS Lambda / Azure Functions 等の公式アイコン＋当社開発対象枠を配置）
   2. **中央上**：外部認証局（CA公開API）および DNS（Route 53 / Azure DNS 等）
   3. **右側**：配置先ターゲット（AWS 公式グループ / Azure コンテナ / オンプレ・3rd Party LB・WAF グループ内に各公式アイコンを配置）
-  4. **下側**：監視・通知・監査ログ（CloudWatch / Azure Monitor / SNS / 通知先アイコン）
-- ノード間の余白は最低 `60px` 以上確保し、ラベルが隣のアイコンや矢印と重ならないようにする。
-
-### `sequence.drawio`（証明書更新シーケンス図・自動化フロー図）レイアウト
-- キャンバス目安：`pageWidth="1400" pageHeight="1000"`
-- 上部にアクター（スケジューラ、自動更新ロジック、シークレット管理、CA公開API、対象LB/WAF、監視・通知）を横一列に並べ、**各アクター上部に該当サービスの公式アイコンを配置**し、下に縦の破線ライフラインを伸ばす。
-- 矢印は上から下へ `y` 座標 `60px`〜`80px` 間隔で番号付き（`1.`, `2.`, ...）で記述し、**正常系**と**異常系（リトライ・自動ロールバック・アラート通知）**を枠で分離する。
+  4. **下側**：監視・通知・監査ログ（CloudWatch / Azure Monitor / SNS / 通知先アイコン）＋ 独立エリアに凡例
 
 ---
 
-## 6. 必須XMLルール（破損防止）
+## 7. 必須XMLルール（破損防止）
 
 1. **必ず非圧縮の素の `<mxfile>` XML で出力する**（Base64/deflate圧縮は使わない）。
 2. 属性値（`value="..."`）内の特殊文字は必ずXMLエスケープする：`&` → `&amp;`、`<` → `&lt;`、`>` → `&gt;`、`"` → `&quot;`、改行 → `&#xa;`（または `html=1;` 指定で `&lt;br&gt;`）。
@@ -133,7 +179,7 @@ AWS / Azure 以外のコンポーネントも必ずアイコンを使用する�
 ```xml
 <mxfile host="app.diagrams.net" modified="2026-01-01T00:00:00.000Z" agent="02-architect" version="24.0.0">
   <diagram id="diagram-1" name="Page-1">
-    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="900" math="0" shadow="0">
+    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1000" math="0" shadow="0">
       <root>
         <mxCell id="0"/>
         <mxCell id="1" parent="0"/>
